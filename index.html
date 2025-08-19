@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Get the App</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+
+  <!-- Social share preview (optional) -->
+  <meta property="og:title" content="Get the App">
+  <meta property="og:description" content="Download on iOS or Android.">
+  <meta property="og:type" content="website">
+
+  <style>
+    /* Minimal styles in case redirect does not happen instantly */
+    :root {
+      --bg: #0b0b0b;
+      --fg: #ffffff;
+      --muted: #a0a0a0;
+      --accent: #1db954; /* just a friendly green */
+      --btn-bg: #1a1a1a;
+      --btn-border: #333333;
+    }
+    html, body {
+      height: 100%;
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+    }
+    .wrap {
+      min-height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+    }
+    .card {
+      width: 100%;
+      max-width: 520px;
+      border: 1px solid var(--btn-border);
+      background: rgba(255,255,255,0.02);
+      border-radius: 12px;
+      padding: 24px;
+    }
+    h1 {
+      font-size: 22px;
+      margin: 0 0 8px 0;
+    }
+    p {
+      color: var(--muted);
+      margin: 0 0 18px 0;
+    }
+    .buttons {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-top: 8px;
+    }
+    .btn {
+      display: block;
+      width: 100%;
+      text-decoration: none;
+      color: var(--fg);
+      background: var(--btn-bg);
+      border: 1px solid var(--btn-border);
+      padding: 14px 16px;
+      border-radius: 10px;
+      font-weight: 600;
+    }
+    .fineprint {
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    code {
+      background: #111;
+      border: 1px solid #222;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+  </style>
+
+  <script>
+    // ====== EDIT THESE THREE CONSTANTS ======
+    const IOS_APP_STORE_URL     = "https://apps.apple.com/app/idYOUR_APP_STORE_ID";
+    const ANDROID_PLAY_STORE_URL= "https://play.google.com/store/apps/details?id=YOUR_ANDROID_PACKAGE";
+    // If the device is not clearly iOS or Android, the page will show buttons instead of auto-redirecting.
+
+    // Preserve any UTM or custom parameters from the QR link
+    function withQueryParams(baseUrl) {
+      try {
+        const dest = new URL(baseUrl);
+        const src  = new URL(window.location.href);
+        src.searchParams.forEach((v, k) => {
+          if (!dest.searchParams.has(k)) dest.searchParams.set(k, v);
+        });
+        return dest.toString();
+      } catch (e) {
+        return baseUrl;
+      }
+    }
+
+    // Robust mobile detection:
+    // - iOS: iPhone, iPad, iPod, plus iPadOS 13+ that can masquerade as Mac
+    // - Android: user agent contains Android
+    function isAndroid() {
+      const ua = navigator.userAgent || "";
+      return /Android/i.test(ua);
+    }
+    function isIOS() {
+      const ua = navigator.userAgent || "";
+      const iOSClassic = /(iPhone|iPad|iPod)/i.test(ua);
+      const iPadOS13Plus = navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+      return iOSClassic || iPadOS13Plus;
+    }
+
+    // Allow manual override for testing:
+    // append ?t=ios or ?t=android to the URL to force a route
+    function getTestOverride() {
+      try {
+        const p = new URL(window.location.href).searchParams.get("t");
+        if (p === "ios") return "ios";
+        if (p === "android") return "android";
+        return null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function redirectNow(url) {
+      // Use replace so the back button does not return to this page
+      window.location.replace(url);
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      const override = getTestOverride();
+      const route = override || (isIOS() ? "ios" : isAndroid() ? "android" : "other");
+      let target = null;
+
+      if (route === "ios") {
+        target = withQueryParams(IOS_APP_STORE_URL);
+      } else if (route === "android") {
+        target = withQueryParams(ANDROID_PLAY_STORE_URL);
+      }
+
+      if (target) {
+        // Slight delay so the text can render if the network is slow
+        setTimeout(() => redirectNow(target), 50);
+        // Also update the visible links as a fallback if redirect blocks
+        const iosA = document.getElementById("ios-link");
+        const andA = document.getElementById("android-link");
+        if (iosA)  iosA.href  = withQueryParams(IOS_APP_STORE_URL);
+        if (andA)  andA.href  = withQueryParams(ANDROID_PLAY_STORE_URL);
+        const status = document.getElementById("status");
+        if (status) status.textContent = route === "ios" ? "Sending you to the App Store..." : "Sending you to Google Play...";
+      } else {
+        // Unknown or desktop: show both buttons
+        const iosA = document.getElementById("ios-link");
+        const andA = document.getElementById("android-link");
+        if (iosA)  iosA.href  = withQueryParams(IOS_APP_STORE_URL);
+        if (andA)  andA.href  = withQueryParams(ANDROID_PLAY_STORE_URL);
+        const status = document.getElementById("status");
+        if (status) status.textContent = "Choose your store:";
+      }
+    });
+  </script>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Getting the app</h1>
+      <p id="status">Checking your device...</p>
+
+      <!-- Shown if redirect fails or for desktop users -->
+      <div class="buttons">
+        <a id="ios-link" class="btn" href="#" rel="noopener">Open in App Store (iOS)</a>
+        <a id="android-link" class="btn" href="#" rel="noopener">Open in Google Play (Android)</a>
+      </div>
+
+      <div class="fineprint">
+        Tip: to test quickly, add <code>?t=ios</code> or <code>?t=android</code> to the URL.
+      </div>
+
+      <noscript>
+        <div class="fineprint">
+          JavaScript is required for automatic redirect. Use the buttons above.
+        </div>
+      </noscript>
+    </div>
+  </div>
+</body>
+</html>
